@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import FotoHoja from "../components/FotoHoja";
+import Tanque from "../components/Tanque";
 
 const NAVY = "#0f3d63";
 const TEXT = "#10151c";
@@ -68,7 +69,7 @@ function Total({ valor }) {
   );
 }
 
-export default function BatchView({ batch, onBack, onRepararUnidad, onEditarUnidad }) {
+export default function BatchView({ batch, tecnico, onBack, onRepararUnidad, onEditarUnidad }) {
   const [items, setItems] = useState([]);
   const [unidades, setUnidades] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -81,6 +82,7 @@ export default function BatchView({ batch, onBack, onRepararUnidad, onEditarUnid
   const [hojaFinalUrl, setHojaFinalUrl] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [mostrarCompletado, setMostrarCompletado] = useState(false);
+  const [batchesDelMes, setBatchesDelMes] = useState(null);
 
   useEffect(() => {
     cargar();
@@ -133,7 +135,36 @@ export default function BatchView({ batch, onBack, onRepararUnidad, onEditarUnid
     setEnviando(false);
     setEstadoActual("pendiente_revision");
     setMostrarFinal(false);
+    cargarBatchesDelMes();
     setMostrarCompletado(true);
+  }
+
+  // Cuántos batches distintos tocó este técnico en el mes (para la felicitación)
+  async function cargarBatchesDelMes() {
+    if (!tecnico) return;
+    const inicio = new Date(); inicio.setDate(1); inicio.setHours(0, 0, 0, 0);
+    const { data } = await supabase
+      .from("unidades")
+      .select("batch_id")
+      .eq("tecnico_nombre", tecnico)
+      .gte("created_at", inicio.toISOString())
+      .limit(5000);
+    const ids = new Set((data || []).map((u) => u.batch_id));
+    ids.add(batch.id);
+    setBatchesDelMes(ids.size);
+  }
+
+  function resumenFelicitacion() {
+    const fechas = unidades.map((u) => new Date(u.created_at).getTime()).filter((n) => !isNaN(n));
+    const minutos = fechas.length > 1 ? Math.round((Math.max(...fechas) - Math.min(...fechas)) / 60000) : 0;
+    const h = Math.floor(minutos / 60), m = minutos % 60;
+    const tiempo = minutos <= 0 ? "—" : h > 0 ? `${h} h ${String(m).padStart(2, "0")}` : `${m} min`;
+    const piezas = unidades.reduce((a, u) => {
+      const arr = Array.isArray(u.piezas_danadas) ? u.piezas_danadas : [];
+      return a + arr.filter((p) => p && String(p).trim().toLowerCase() !== "ninguna").length;
+    }, 0);
+    const modelos = [...new Set(items.map((i) => i.modelo_codigo).filter(Boolean))].join(", ");
+    return { tiempo, piezas, modelos };
   }
 
   const progreso = items.map((it) => {
@@ -285,22 +316,36 @@ export default function BatchView({ batch, onBack, onRepararUnidad, onEditarUnid
     </>
   );
 
-  // ---------- Modal: completado ----------
+  // ---------- Pantalla: batch terminado (felicitación) ----------
   if (mostrarCompletado) {
+    const r = resumenFelicitacion();
+    const nombre = (tecnico || "").trim();
+    const stat = { flex: 1, background: "rgba(255,255,255,0.12)", borderRadius: 14, padding: "12px 6px", textAlign: "center" };
     return (
-      <div style={{ position: "fixed", inset: 0, background: "rgba(15,32,53,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 16 }}>
-        <div style={{ background: "#fff", borderRadius: 22, padding: "32px 28px", textAlign: "center", maxWidth: 340, boxShadow: "0 12px 34px rgba(0,0,0,0.22)" }}>
-          <div style={{ width: 60, height: 60, borderRadius: 30, background: "#e6f0dd", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto" }}>
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2f5c17" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>
-          </div>
-          <p style={{ fontSize: 19, fontWeight: 700, margin: "18px 0 8px", color: TEXT }}>Enviada a revisión</p>
-          <p style={{ fontSize: 13, color: MUTED, margin: "0 0 24px", lineHeight: 1.55 }}>
-            La transferencia #{batch.numero_transferencia} quedó pendiente de revisión por el supervisor.
-          </p>
-          <button onClick={onBack} style={{ width: "100%", padding: 15, fontSize: 15, fontWeight: 700, background: NAVY, color: "#fff", border: "none", borderRadius: 14 }}>
-            Volver al inicio
-          </button>
+      <div style={{ position: "fixed", inset: 0, background: NAVY, color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "40px 28px calc(28px + env(safe-area-inset-bottom))", textAlign: "center" }}>
+        <Tanque lleno width={150} height={230} />
+        <p style={{ margin: "18px 0 0", fontSize: 28, fontWeight: 800, lineHeight: 1.15 }}>
+          Batch terminado{nombre ? `, ${nombre}` : ""}
+        </p>
+        <p style={{ margin: "8px 0 0", fontSize: 15, opacity: 0.85 }}>
+          Transferencia #{batch.numero_transferencia}{r.modelos ? ` · ${r.modelos}` : ""}
+        </p>
+        <div style={{ display: "flex", gap: 10, marginTop: 22, width: "100%", maxWidth: 380 }}>
+          <div style={stat}><p style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>{hechas}</p><p style={{ margin: "2px 0 0", fontSize: 11, opacity: 0.8 }}>unidades</p></div>
+          <div style={stat}><p style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>{r.tiempo}</p><p style={{ margin: "2px 0 0", fontSize: 11, opacity: 0.8 }}>tiempo total</p></div>
+          <div style={stat}><p style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>{r.piezas}</p><p style={{ margin: "2px 0 0", fontSize: 11, opacity: 0.8 }}>piezas usadas</p></div>
         </div>
+        {batchesDelMes ? (
+          <p style={{ margin: "18px 0 0", fontSize: 14, fontWeight: 700, background: "#f0b429", color: "#3a2a00", borderRadius: 999, padding: "8px 16px" }}>
+            Es tu batch número {batchesDelMes} del mes
+          </p>
+        ) : null}
+        <p style={{ margin: "16px 0 0", fontSize: 13, opacity: 0.75, lineHeight: 1.5 }}>
+          Quedó pendiente de revisión por el supervisor.
+        </p>
+        <button onClick={onBack} style={{ marginTop: "auto", width: "100%", maxWidth: 380, padding: 16, fontSize: 15, fontWeight: 800, background: "#fff", color: NAVY, border: "none", borderRadius: 14 }}>
+          Volver al inicio
+        </button>
       </div>
     );
   }
