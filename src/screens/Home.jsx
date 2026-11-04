@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import Tanque from "../components/Tanque";
 
 const NAVY = "#0f3d63";
 const TEXT = "#10151c";
@@ -31,7 +32,7 @@ function mismoNombre(a, b) {
 
 export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistorial, onVerEstadisticas, onVerReparaciones, onVerAsistente, onSalir }) {
   const [batches, setBatches] = useState([]);
-  const [progreso, setProgreso] = useState({}); // batch_id -> { hechas, total }
+  const [progreso, setProgreso] = useState({}); // batch_id -> { hechas, total, mias, modelos }
   const [top3, setTop3] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -74,16 +75,23 @@ export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistoria
     if (ids.length > 0) {
       const { data: items } = await supabase
         .from("batch_items")
-        .select("batch_id, cantidad_declarada")
+        .select("batch_id, cantidad_declarada, modelo_codigo")
         .in("batch_id", ids);
       const { data: uni } = await supabase
         .from("unidades")
-        .select("batch_id")
+        .select("batch_id, tecnico_nombre")
         .in("batch_id", ids);
       const mapa = {};
-      ids.forEach((id) => (mapa[id] = { hechas: 0, total: 0 }));
-      (items || []).forEach((it) => { mapa[it.batch_id].total += it.cantidad_declarada || 0; });
-      (uni || []).forEach((u) => { if (mapa[u.batch_id]) mapa[u.batch_id].hechas += 1; });
+      ids.forEach((id) => (mapa[id] = { hechas: 0, total: 0, mias: 0, modelos: [] }));
+      (items || []).forEach((it) => {
+        mapa[it.batch_id].total += it.cantidad_declarada || 0;
+        if (it.modelo_codigo && !mapa[it.batch_id].modelos.includes(it.modelo_codigo)) mapa[it.batch_id].modelos.push(it.modelo_codigo);
+      });
+      (uni || []).forEach((u) => {
+        if (!mapa[u.batch_id]) return;
+        mapa[u.batch_id].hechas += 1;
+        if (mismoNombre(u.tecnico_nombre, tecnico)) mapa[u.batch_id].mias += 1;
+      });
       setProgreso(mapa);
     } else {
       setProgreso({});
@@ -168,8 +176,7 @@ export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistoria
           </div>
         ) : (
           batchesActivos.map((b, i) => {
-            const p = progreso[b.id] || { hechas: 0, total: 0 };
-            const pct = p.total > 0 ? Math.round((p.hechas / p.total) * 100) : 0;
+            const p = progreso[b.id] || { hechas: 0, total: 0, mias: 0, modelos: [] };
             const devuelto = b.revisado_at && (b.estado === "abierto" || b.estado === "recibido");
 
             if (devuelto) {
@@ -204,12 +211,31 @@ export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistoria
                   <div style={num(true)}>{i === 0 ? "2" : "•"}</div>
                   <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase", opacity: 0.85 }}>Reparación en progreso</span>
                 </div>
-                <p style={{ margin: 0, fontSize: 23, fontWeight: 700 }}>Transferencia #{b.numero_transferencia}</p>
-                <p style={{ margin: "8px 0 16px", fontSize: 14, opacity: 0.85 }}>
-                  {p.total > 0 ? `${p.hechas} de ${p.total} unidades reparadas` : "Toca para reparar unidades"}
-                </p>
-                <div style={{ height: 6, background: "rgba(255,255,255,0.2)", borderRadius: 3, overflow: "hidden" }}>
-                  <div style={{ width: `${pct}%`, height: "100%", background: "#fff", borderRadius: 3 }} />
+                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                  <Tanque hechas={p.hechas} total={p.total} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ margin: 0, fontSize: 21, fontWeight: 700, lineHeight: 1.15 }}>Transferencia #{b.numero_transferencia}</p>
+                    {p.total > 0 ? (
+                      <>
+                        <p style={{ margin: "8px 0 0", fontSize: 30, fontWeight: 800, lineHeight: 1 }}>
+                          {p.hechas} <span style={{ fontSize: 14, fontWeight: 600, opacity: 0.8 }}>de {p.total}</span>
+                        </p>
+                        <p style={{ margin: "4px 0 0", fontSize: 13, opacity: 0.85 }}>unidades reparadas</p>
+                      </>
+                    ) : (
+                      <p style={{ margin: "8px 0 0", fontSize: 14, opacity: 0.85 }}>Toca para reparar unidades</p>
+                    )}
+                    {p.modelos.length > 0 && (
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                        {p.modelos.map((m) => (
+                          <span key={m} style={{ fontSize: 11, fontWeight: 700, background: "rgba(255,255,255,0.14)", borderRadius: 8, padding: "3px 8px" }}>{m}</span>
+                        ))}
+                      </div>
+                    )}
+                    {p.hechas > 0 && (
+                      <p style={{ margin: "10px 0 0", fontSize: 12, opacity: 0.85 }}>Tú llevas {p.mias} de las {p.hechas}</p>
+                    )}
+                  </div>
                 </div>
               </button>
             );
