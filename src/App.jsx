@@ -78,6 +78,7 @@ export default function App() {
     return (
       <BatchView
         batch={batchActivo}
+        tecnico={tecnico}
         onBack={() => setVista("home")}
         onRepararUnidad={(batch, modelos) => {
           setUnidadAEditar(null);
