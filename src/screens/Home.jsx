@@ -124,7 +124,7 @@ export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistoria
   const inicial = (tecnico || "?").trim().charAt(0).toUpperCase();
 
   const shellStyle = {
-    height: "100dvh",
+    minHeight: "100dvh",
     maxWidth: 480,
     margin: "0 auto",
     padding: "22px 20px calc(18px + env(safe-area-inset-bottom))",
@@ -133,6 +133,7 @@ export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistoria
     boxSizing: "border-box",
     background: "#fff",
     color: TEXT,
+    overflowX: "hidden",
     WebkitFontSmoothing: "antialiased",
   };
   const num = {
@@ -177,7 +178,7 @@ export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistoria
         </div>
       </div>
 
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 14, minHeight: 0, overflowY: "auto" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {/* Area 3D en vivo */}
         <div style={{ ...tarjeta, display: "block", cursor: "default", padding: 14 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
