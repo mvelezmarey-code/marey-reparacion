@@ -73,7 +73,6 @@ function buildScene(counts) {
       const h = isMesa ? 0.95 : 0.75;
       s += m.quad(z.x0 - 0.1, z.y0 - 0.1, z.x1 + 0.1, z.y1 + 0.1, 0.02, SH(isMesa ? "#60A5FA" : c, 0.9));
       s += m.block(z.x0, z.y0, 0, z.x1 - z.x0, h, c, z.y1 - z.y0, false);
-      if (isMesa) s += m.block(z.x0 + 0.45, z.y0 + 0.45, h, 0.6, 0.5, COL.ens);
       const [lx, ly] = m.P((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2, h);
       labels += `<text x="${lx}" y="${ly + 3}" font-size="7.5" font-weight="800" fill="${SH(c, 0.42)}" text-anchor="middle" font-family="Inter, sans-serif">${disp}</text>`;
     } else {
