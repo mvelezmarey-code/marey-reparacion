@@ -163,7 +163,7 @@ export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistoria
     background: "linear-gradient(145deg,#15548a,#0f3d63)",
     color: "#fff", fontSize: 15, fontWeight: 800,
     display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-    boxShadow: "0 0 0 4px #fff, 0 3px 8px rgba(15,61,99,0.3)",
+    boxShadow: "0 2px 6px rgba(15,61,99,0.28)",
   };
   const tile = {
     flex: 1, background: "#fff", border: `1px solid ${LINE}`, borderRadius: 16, padding: 16,
