@@ -15,6 +15,33 @@ const Z = [
 // Colores de las cajas (naranja = reparacion, blanco = ensamblaje; azul = terminada/empacada)
 const COL = { rep: "#FB923C", ens: "#F8FAFC", repBox: "#3B82F6", ensBox: "#FFFFFF" };
 
+// Etiquetas colocadas por el usuario (posicion, rotacion y tamano).
+const LABELS = [
+  { name: "Pendiente", x: 10.35, y: -0.5, rot: 30, size: 11 },
+  { name: "Mesa 1", x: 4.84, y: 0.02, rot: 30, size: 11 },
+  { name: "Mesa 2", x: 0.35, y: 5.39, rot: -30, size: 9 },
+  { name: "Bin 1", x: 0.52, y: -0.24, rot: 30, size: 7 },
+  { name: "Bin 2", x: 0.56, y: 1.5, rot: 30, size: 8 },
+  { name: "Bin 3", x: 0.64, y: 3.12, rot: 30, size: 9 },
+  { name: "Descarte", x: 4.08, y: 8.02, rot: 30, size: 9 },
+  { name: "Finalizado", x: 7.52, y: 8.07, rot: 30, size: 9 },
+];
+const LABEL_COLOR = {
+  "Pendiente": "#7a5410", "Mesa 1": "#1e4e8c", "Mesa 2": "#1e4e8c",
+  "Bin 1": "#475569", "Bin 2": "#475569", "Bin 3": "#475569",
+  "Descarte": "#9a3030", "Finalizado": "#146c3f",
+};
+
+// Rutas de flujo pintadas en el piso (colocadas por el usuario).
+const RUTAS = [
+  [{ x: 10.58, y: 8.14 }, { x: 10.36, y: 2.9 }],
+  [{ x: 8.9, y: 1.03 }, { x: 5.11, y: 1.22 }],
+  [{ x: 5.05, y: 1.16 }, { x: 5.43, y: 3.02 }],
+  [{ x: 5.28, y: 2.9 }, { x: 7.34, y: 4.77 }],
+  [{ x: 5.29, y: 2.95 }, { x: 3.86, y: 4.82 }],
+];
+const RUTA_COL = "#1e5aa8";
+
 const SH = (hex, k) => {
   const n = parseInt(hex.slice(1), 16),
     f = (c) => Math.max(0, Math.min(255, Math.round(c * k)));
@@ -73,8 +100,6 @@ function buildScene(counts) {
       const h = isMesa ? 0.95 : 0.75;
       s += m.quad(z.x0 - 0.1, z.y0 - 0.1, z.x1 + 0.1, z.y1 + 0.1, 0.02, SH(isMesa ? "#60A5FA" : c, 0.9));
       s += m.block(z.x0, z.y0, 0, z.x1 - z.x0, h, c, z.y1 - z.y0, false);
-      const [lx, ly] = m.P((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2, h);
-      labels += `<text x="${lx}" y="${ly + 3}" font-size="7.5" font-weight="800" fill="${SH(c, 0.42)}" text-anchor="middle" font-family="Inter, sans-serif">${disp}</text>`;
     } else {
       s += m.quad(z.x0, z.y0, z.x1, z.y1, 0.02, SH(c, 0.85)) + m.quad(z.x0 + 0.12, z.y0 + 0.12, z.x1 - 0.12, z.y1 - 0.12, 0.04, c);
       let list = [];
@@ -87,9 +112,21 @@ function buildScene(counts) {
       } else {
         s += fill(m, z.x0, z.y0, z.x1, z.y1, list, 0.54, 0.46);
       }
-      const [lx, ly] = m.P(z.x1 + 0.2, (z.y0 + z.y1) / 2, 0);
-      labels += `<text x="${lx}" y="${ly + 4}" font-size="8.5" font-weight="800" fill="${SH(c, 0.5)}" text-anchor="start" font-family="Inter, sans-serif">${disp}</text>`;
     }
+  });
+  RUTAS.forEach((pts) => {
+    if (pts.length < 2) return;
+    const P = pts.map((p) => m.P(p.x, p.y, 0.06));
+    const d = "M" + P.map((q) => q[0] + " " + q[1]).join(" L ");
+    s += `<path d="${d}" fill="none" stroke="${RUTA_COL}" stroke-opacity="0.16" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += `<path d="${d}" fill="none" stroke="${RUTA_COL}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 11"><animate attributeName="stroke-dashoffset" values="13;0" dur="0.7s" repeatCount="indefinite"/></path>`;
+    const a = P[P.length - 2], b = P[P.length - 1], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), hl = 10;
+    s += `<polygon points="${b[0]},${b[1]} ${b[0] - hl * Math.cos(ang - 0.42)},${b[1] - hl * Math.sin(ang - 0.42)} ${b[0] - hl * Math.cos(ang + 0.42)},${b[1] - hl * Math.sin(ang + 0.42)}" fill="${RUTA_COL}"/>`;
+  });
+  LABELS.forEach((l) => {
+    const [lx, ly] = m.P(l.x, l.y, 0.1);
+    const col = LABEL_COLOR[l.name] || "#334155";
+    labels += `<text x="${lx}" y="${ly + l.size * 0.34}" font-size="${l.size}" font-weight="800" fill="${col}" text-anchor="middle" transform="rotate(${l.rot} ${lx} ${ly})" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" font-family="Inter, sans-serif">${l.name}</text>`;
   });
   s += labels;
   return m.wrap(s);
