@@ -15,12 +15,18 @@ const MEDALLA = [
   { bg: "#f1dcc6", fg: TEXT },
 ];
 
-// Colores por etapa: tile con degradado, dot y texto. Mismos que las zonas del area 3D.
+const VERSION = "v5 · 11 dic";
+
+// Colores del badge por etapa (fondo palido + texto profundo).
 const ETAPA = {
-  pendiente: { bg: "linear-gradient(#fffbe9,#fef6d9)", border: "#f3e6ab", fg: "#8a5a0a", dot: "#f5c518" },
-  terminada: { bg: "linear-gradient(#ecfbf1,#e1f7e8)", border: "#bfe8cc", fg: "#146c37", dot: "#34d399" },
-  descarte: { bg: "linear-gradient(#fdeced,#fde6e6)", border: "#f3c7c7", fg: "#a01c1c", dot: "#f87171" },
+  pendiente: { bg: "#fbf0d4", fg: "#8a5e10" },
+  terminada: { bg: "#dff3e6", fg: "#13693f" },
+  descarte: { bg: "#fbdede", fg: "#b02e32" },
 };
+
+function modeloTxt(arr) {
+  return arr && arr.length ? "· " + arr.join(", ") : "";
+}
 
 function inicioDeMes() {
   const d = new Date();
@@ -138,6 +144,7 @@ export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistoria
   const inicial = (tecnico || "?").trim().charAt(0).toUpperCase();
   const activo = batchesActivos[0] || null;
   const ini = activo ? horaInicio(activo.created_at) : null;
+  const activoModelos = (activo && progreso[activo.id] && progreso[activo.id].modelos) || [];
   const activoEns = activo?.tipo === "ensamblaje";
 
   const shellStyle = {
@@ -170,9 +177,13 @@ export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistoria
     display: "flex", flexDirection: "column", alignItems: "center", gap: 8, cursor: "pointer",
     boxShadow: "0 2px 10px rgba(16,32,53,0.05)",
   };
-  const numTile = (e) => ({
-    borderRadius: 16, padding: "18px 4px 15px", textAlign: "center", background: e.bg, border: `1px solid ${e.border}`, color: e.fg,
+  const numTile = {
+    background: "#fff", border: `1px solid ${LINE}`, borderRadius: 14, padding: "16px 6px 13px", textAlign: "center",
+  };
+  const badge = (e) => ({
+    display: "inline-block", marginTop: 11, fontSize: 9, fontWeight: 800, textTransform: "uppercase", letterSpacing: 1, padding: "4px 9px", borderRadius: 20, background: e.bg, color: e.fg,
   });
+  const numVal = { display: "block", fontSize: 31, fontWeight: 800, lineHeight: 1, letterSpacing: "-1.5px", color: "#141b26" };
   const pill = (ens) => ({
     fontSize: 9.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.3, padding: "4px 9px", borderRadius: 20,
     background: ens ? "#dcf4e4" : "#dbe8fb", color: ens ? "#166534" : "#1e40af", flexShrink: 0,
@@ -231,6 +242,7 @@ export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistoria
                 <span className="marey-pulse" style={{ width: 9, height: 9, borderRadius: "50%", background: "#16a34a", flexShrink: 0 }}></span>
                 <span style={pill(activoEns)}>{activoEns ? "Ensamblaje" : "Reparación"}</span>
                 <b style={{ fontSize: 14, fontWeight: 800 }}>#{activo.numero_transferencia}</b>
+                {activoModelos.length > 0 && <span style={{ fontSize: 11, color: "#8a94a0", fontWeight: 700 }}>{modeloTxt(activoModelos)}</span>}
               </div>
               {ini && (
                 <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 9, fontSize: 12.5, color: "#44505f", fontWeight: 600 }}>
@@ -241,18 +253,18 @@ export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistoria
             </div>
           )}
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 11, marginTop: activo ? 15 : 14 }}>
-            <div style={numTile(ETAPA.pendiente)}>
-              <b style={{ display: "block", fontSize: 28, fontWeight: 800, lineHeight: 1, marginBottom: 9, letterSpacing: "-1px" }}>{area.pendientes}</b>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10, fontWeight: 800 }}><i style={{ width: 7, height: 7, borderRadius: "50%", background: ETAPA.pendiente.dot }}></i>Pendientes</span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10, marginTop: activo ? 15 : 14 }}>
+            <div style={numTile}>
+              <b style={numVal}>{area.pendientes}</b>
+              <span style={badge(ETAPA.pendiente)}>Pendientes</span>
             </div>
-            <div style={numTile(ETAPA.terminada)}>
-              <b style={{ display: "block", fontSize: 28, fontWeight: 800, lineHeight: 1, marginBottom: 9, letterSpacing: "-1px" }}>{area.terminadas}</b>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10, fontWeight: 800 }}><i style={{ width: 7, height: 7, borderRadius: "50%", background: ETAPA.terminada.dot }}></i>Terminadas</span>
+            <div style={numTile}>
+              <b style={numVal}>{area.terminadas}</b>
+              <span style={badge(ETAPA.terminada)}>Terminadas</span>
             </div>
-            <div style={numTile(ETAPA.descarte)}>
-              <b style={{ display: "block", fontSize: 28, fontWeight: 800, lineHeight: 1, marginBottom: 9, letterSpacing: "-1px" }}>{area.descartes}</b>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10, fontWeight: 800 }}><i style={{ width: 7, height: 7, borderRadius: "50%", background: ETAPA.descarte.dot }}></i>Descartes</span>
+            <div style={numTile}>
+              <b style={numVal}>{area.descartes}</b>
+              <span style={badge(ETAPA.descarte)}>Descartes</span>
             </div>
           </div>
         </div>
@@ -306,6 +318,7 @@ export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistoria
                   <button key={b.id} onClick={() => onOpenBatch(b)} style={{ marginTop: 11, background: "#fafbfd", border: `1px solid ${LINE}`, borderRadius: 14, padding: "11px 12px", textAlign: "left", cursor: "pointer", color: TEXT, display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap", width: "100%" }}>
                     <span style={pill(esEns)}>{esEns ? "Ensamblaje" : "Reparación"}</span>
                     <span style={{ fontWeight: 800, fontSize: 13 }}>#{b.numero_transferencia}</span>
+                    {p.modelos.length > 0 && <span style={{ fontSize: 11, color: "#8a94a0", fontWeight: 700 }}>{modeloTxt(p.modelos)}</span>}
                     <span style={{ marginLeft: "auto", fontSize: 13, fontWeight: 800 }}>{p.hechas}/{p.total}</span>
                     <div style={{ width: "100%", height: 6, borderRadius: 5, background: "#e8edf3", overflow: "hidden", marginTop: 2 }}>
                       <div style={{ height: "100%", width: `${pct}%`, background: "linear-gradient(90deg,#15548a,#0f3d63)", borderRadius: 5 }}></div>
@@ -372,6 +385,8 @@ export default function Home({ tecnico, onOpenBatch, onNuevoBatch, onVerHistoria
           <span style={{ fontSize: 12, fontWeight: 600, textAlign: "center", color: TEXT, lineHeight: 1.25 }}>Videos y guías</span>
         </button>
       </div>
+
+      <p style={{ textAlign: "center", fontSize: 10, color: "#aeb6c0", margin: "12px 0 0", fontWeight: 600 }}>Marey Reparación · {VERSION}</p>
     </div>
   );
 }
